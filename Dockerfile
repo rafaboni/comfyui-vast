@@ -1,4 +1,19 @@
-FROM nvidia/cuda:12.8.1-runtime-ubuntu24.04
+FROM nvidia/cuda:12.6.1-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUNBUFFERED=1
+ENV PIP_NO_CACHE_DIR=1
+ENV PIP_BREAK_SYSTEM_PACKAGES=1
+
+# --- NVIDIA Container Toolkit (requerido por Vast para CDI injection) ---
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gnupg ca-certificates curl && \
+    curl -fsSL https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/3a9ab4f6c5f7c2b18e77e1b0b7f3c4d5a1e6f9c.pub | apt-key add - && \
+    echo "deb https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/ /" > /etc/apt/sources.list.d/cuda.list && \
+    apt-get update && \
+    apt-get install -y nvidia-container-toolkit && \
+    nvidia-ctk runtime configure --runtime=docker && \
+    rm -rf /var/lib/apt/lists/*
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PYTHONUNBUFFERED=1
@@ -22,15 +37,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY authorized_keys /root/.ssh/authorized_keys
 RUN chmod 600 /root/.ssh/authorized_keys
 
-# --- Filebrowser ---
-RUN curl -fsSL https://raw.githubusercontent.com/filebrowser/get/master/get.sh | bash
+# --- FileBrowser (descarga directa) ---
+ARCH=$(dpkg --print-architecture) && \
+    curl -fsSL https://github.com/filebrowser/filebrowser/releases/download/v2.27.0/linux-amd64-filebrowser.tar.gz | tar -xzf - -C /usr/local/bin
 
 # --- Jupyter ---
 RUN pip install jupyterlab
 
-# --- PyTorch nightly cu128 (Blackwell sm_120 support) ---
+# --- PyTorch with CUDA 12.6 support for RTX 5090 (sm_90/sm_120 Blackwell) ---
 RUN pip install --pre torch torchvision torchaudio \
-    --index-url https://download.pytorch.org/whl/nightly/cu128
+    --index-url https://download.pytorch.org/whl/cu126
 
 # --- ComfyUI ---
 ARG CACHE_DATE
