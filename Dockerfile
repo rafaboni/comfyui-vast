@@ -5,21 +5,6 @@ ENV PYTHONUNBUFFERED=1
 ENV PIP_NO_CACHE_DIR=1
 ENV PIP_BREAK_SYSTEM_PACKAGES=1
 
-# --- NVIDIA Container Toolkit (requerido por Vast para CDI injection) ---
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gnupg ca-certificates curl && \
-    curl -fsSL https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/3a9ab4f6c5f7c2b18e77e1b0b7f3c4d5a1e6f9c.pub | apt-key add - && \
-    echo "deb https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/ /" > /etc/apt/sources.list.d/cuda.list && \
-    apt-get update && \
-    apt-get install -y nvidia-container-toolkit && \
-    nvidia-ctk runtime configure --runtime=docker && \
-    rm -rf /var/lib/apt/lists/*
-
-ENV DEBIAN_FRONTEND=noninteractive
-ENV PYTHONUNBUFFERED=1
-ENV PIP_NO_CACHE_DIR=1
-ENV PIP_BREAK_SYSTEM_PACKAGES=1
-
 # --- System deps ---
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 python3-pip python3-dev \
@@ -38,8 +23,7 @@ COPY authorized_keys /root/.ssh/authorized_keys
 RUN chmod 600 /root/.ssh/authorized_keys
 
 # --- FileBrowser (descarga directa) ---
-ARCH=$(dpkg --print-architecture) && \
-    curl -fsSL https://github.com/filebrowser/filebrowser/releases/download/v2.27.0/linux-amd64-filebrowser.tar.gz | tar -xzf - -C /usr/local/bin
+RUN curl -fsSL https://github.com/filebrowser/filebrowser/releases/download/v2.27.0/linux-amd64-filebrowser.tar.gz | tar -xzf - -C /usr/local/bin
 
 # --- Jupyter ---
 RUN pip install jupyterlab
